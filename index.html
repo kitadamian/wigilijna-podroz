@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="pl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wigilijna Podróż - Gra, Tradycje i Kompendium</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <!-- Tone.js do generowania muzyki w tle i efektów dźwiękowych -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Konfiguracja Tailwind dla trybu ciemnego -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        festive: {
+                            red: '#991b1b',
+                            green: '#14532d',
+                            gold: '#d97706',
+                            cream: '#fef3c7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animacja padającego śniegu */
+        #snow-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        /* Stylowanie paska przewijania */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #991b1b;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #d97706;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-900 dark:bg-slate-950 dark:text-stone-100 transition-colors duration-300 min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <!-- Tło z animacją śniegu -->
+    <canvas id="snow-canvas"></canvas>
+
+    <!-- Górny pasek nawigacji -->
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-stone-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo -->
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('home')">
+                <span class="text-3xl">🎄</span>
+                <div>
+                    <h1 class="font-serif font-bold text-lg sm:text-xl text-festive-red dark:text-amber-400 leading-tight">Wigilijna Podróż</h1>
+                    <p class="text-xs text-stone-500 dark:text-stone-400 hidden sm:block">Gra & Kompendium Tradycji</p>
+                </div>
+            </div>
+
+            <!-- Przyciski sterowania (Dźwięk, Tryb Ciemny) -->
+            <div class="flex items-center space-x-2">
+                <button id="audio-toggle-btn" onclick="toggleMusic()" class="p-2.5 rounded-xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 transition flex items-center space-x-2 text-sm font-medium" title="Włącz/Wyłącz muzykę świąteczną">
+                    <span id="audio-icon">🔇</span>
+                    <span id="audio-text" class="hidden sm:inline">Muzyka: Wył.</span>
+                </button>
+                <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-stone-100 dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 transition text-sm" title="Zmień motyw jasny/ciemny">
+                    <span id="theme-icon">🌙</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Nawigacja zakładek (responsywna) -->
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto space-x-1 sm:space-x-2 py-2 no-scrollbar border-t border-stone-100 dark:border-slate-800/50">
+            <button onclick="switchTab('home')" id="nav-home" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-festive-red text-white shadow-sm transition">🏠 Start</button>
+            <button onclick="switchTab('game')" id="nav-game" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition">🎮 Gra: Przygotowania</button>
+            <button onclick="switchTab('recipes')" id="nav-recipes" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition">🥟 Potrawy i Przepisy</button>
+            <button onclick="switchTab('traditions')" id="nav-traditions" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition">🌍 Tradycje Świata</button>
+            <button onclick="switchTab('resources')" id="nav-resources" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition">📚 Źródła i Społeczność</button>
+        </nav>
+    </header>
+
+    <!-- Główna zawartość -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 relative z-10">
+
+        <!-- SEKCJA 1: START -->
+        <section id="tab-home" class="tab-content space-y-8 animate-fade-in">
+            <div class="bg-gradient-to-br from-festive-red to-red-950 dark:from-slate-800 dark:to-slate-900 rounded-3xl p-6 sm:p-10 text-white shadow-xl border border-amber-500/20 relative overflow-hidden">
+                <div class="relative z-10 max-w-3xl">
+                    <span class="inline-block px-3 py-1 rounded-full bg-amber-500/20 text-amber-200 text-xs font-semibold tracking-wider uppercase mb-4">Projekt Edukacyjno-Rozrywkowy</span>
+                    <h2 class="font-serif text-3xl sm:text-5xl font-bold mb-4 leading-tight">Odkryj magię i historię Wigilii Bożego Narodzenia</h2>
+                    <p class="text-stone-200 text-base sm:text-lg mb-6 leading-relaxed">
+                        Przejdź przez interaktywne przygotowania do wieczerzy wigilijnej, sprawdź swoją wiedzę w historycznym quizie, przeszukaj bazę tradycyjnych przepisów i poznaj oficjalne materiały kulturoznawcze z Polski i świata.
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="switchTab('game'); playClickSound();" class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-lg transition transform hover:-translate-y-0.5 flex items-center space-x-2">
+                            <span>🎮 Rozpocznij Grę</span>
+                        </button>
+                        <button onclick="switchTab('recipes'); playClickSound();" class="px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold backdrop-blur-sm border border-white/20 transition">
+                            🥟 Szukaj Przepisów
+                        </button>
+                    </div>
+                </div>
+                <div class="absolute -right-10 -bottom-10 text-[10rem] opacity-15 pointer-events-none select-none">⭐</div>
+            </div>
+
+            <!-- Kafelki podsumowania -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div onclick="switchTab('game')" class="cursor-pointer bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-stone-200 dark:border-slate-800 hover:border-festive-red dark:hover:border-amber-500 transition">
+                    <div class="text-3xl mb-3">🕯️</div>
+                    <h3 class="font-bold text-lg mb-1">Symulator Przygotowań</h3>
+                    <p class="text-sm text-stone-600 dark:text-stone-400">Ułóż 12 potraw, nakryj do stołu i podejmij decyzje zgodne z tradycją.</p>
+                </div>
+                <div onclick="switchTab('recipes')" class="cursor-pointer bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-stone-200 dark:border-slate-800 hover:border-festive-red dark:hover:border-amber-500 transition">
+                    <div class="text-3xl mb-3">🥣</div>
+                    <h3 class="font-bold text-lg mb-1">Wyszukiwarka Potraw</h3>
+                    <p class="text-sm text-stone-600 dark:text-stone-400">Poznaj symbolikę barszczu, kutii, karpia i znajdź linki do przepisów.</p>
+                </div>
+                <div onclick="switchTab('traditions')" class="cursor-pointer bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-stone-200 dark:border-slate-800 hover:border-festive-red dark:hover:border-amber-500 transition">
+                    <div class="text-3xl mb-3">🌐</div>
+                    <h3 class="font-bold text-lg mb-1">Zwyczaje na Świecie</h3>
+                    <p class="text-sm text-stone-600 dark:text-stone-400">Od polskiej Pierwszej Gwiazdki po japońskie KFC i islandzkich Jólasveinar.</p>
+                </div>
+                <div onclick="switchTab('resources')" class="cursor-pointer bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-stone-200 dark:border-slate-800 hover:border-festive-red dark:hover:border-amber-500 transition">
+                    <div class="text-3xl mb-3">🏛️</div>
+                    <h3 class="font-bold text-lg mb-1">Zweryfikowane Źródła</h3>
+                    <p class="text-sm text-stone-600 dark:text-stone-400">Linki do muzeów, publikacji MKiDN, NCK i grup dyskusyjnych.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKCJA 2: GRA -->
+        <section id="tab-game" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-8 shadow-md border border-stone-200 dark:border-slate-800">
+                <!-- Pasek postępu i statystyk -->
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-stone-200 dark:border-slate-800 mb-6">
+                    <div>
+                        <h2 class="font-serif text-2xl font-bold text-festive-red dark:text-amber-400">Przygotowania do Wigilii</h2>
+                        <p class="text-sm text-stone-500 dark:text-stone-400">Odpowiadaj na pytania i wykonuj zadania przed pojawieniem się Pierwszej Gwiazdki!</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div class="px-4 py-2 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-bold text-sm">
+                            ⭐ Punkty: <span id="game-score">0</span>
+                        </div>
+                        <div class="px-4 py-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 font-bold text-sm">
+                            Etap: <span id="game-step">1</span> / <span id="game-total">6</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kontener rozgrywki -->
+                <div id="game-stage" class="max-w-3xl mx-auto">
+                    <!-- Dynamicznie wypełniane przez JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKCJA 3: POTRAWY I PRZEPISY -->
+        <section id="tab-recipes" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-md border border-stone-200 dark:border-slate-800">
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-festive-red dark:text-amber-400 mb-2">Tradycyjne Potrawy Wigilijne</h2>
+                <p class="text-stone-600 dark:text-stone-400 mb-6 text-sm sm:text-base">Wyszukaj potrawę po nazwie, regionie lub składniku i poznaj jej historyczną symbolikę.</p>
+
+                <!-- Wyszukiwarka -->
+                <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                    <input type="text" id="recipe-search" onkeyup="filterRecipes()" placeholder="Szukaj np. barszcz, kutia, makowiec, karp..." class="flex-grow px-4 py-3 rounded-xl bg-stone-100 dark:bg-slate-800 border border-stone-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-festive-red dark:focus:ring-amber-500">
+                    <button onclick="searchOnlineRecipe()" class="px-5 py-3 rounded-xl bg-festive-green hover:bg-emerald-800 text-white font-semibold transition whitespace-nowrap">
+                        🔍 Szukaj przepisu w sieci
+                    </button>
+                </div>
+
+                <!-- Lista przepisów -->
+                <div id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- Dynamicznie wypełniane -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKCJA 4: TRADYCJE ŚWIATA -->
+        <section id="tab-traditions" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-md border border-stone-200 dark:border-slate-800">
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-festive-red dark:text-amber-400 mb-2">Tradycje w Polsce i na Świecie</h2>
+                <p class="text-stone-600 dark:text-stone-400 mb-6 text-sm sm:text-base">Wybrane, udokumentowane historycznie i kulturoznawczo zwyczaje świąteczne.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="traditions-grid">
+                    <!-- Dynamicznie wypełniane -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKCJA 5: ŹRÓDŁA I SPOŁECZNOŚĆ -->
+        <section id="tab-resources" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-md border border-stone-200 dark:border-slate-800 space-y-8">
+                <div>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-festive-red dark:text-amber-400 mb-2">Oficjalne Źródła, Publikacje i Społeczność</h2>
+                    <p class="text-stone-600 dark:text-stone-400 text-sm sm:text-base">
+                        Zestawienie sprawdzonych instytucji kultury, muzeów, wykładów oraz oficjalnych portali.
+                    </p>
+                </div>
+
+                <!-- Ważna nota metodologiczna (transparentność danych) -->
+                <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-sm text-amber-900 dark:text-amber-200">
+                    <strong>ℹ️ Nota o weryfikacji danych:</strong> W poniższym zestawieniu znajdują się wyłącznie oficjalne strony głównych instytucji publicznych i portali kulturowych. Z uwagi na dynamiczną zmianę adresów bezpośrednich (deep-linków) do pojedynczych PDF-ów czy konkretnych wątków na forach dyskusyjnych, zalecamy korzystanie z wbudowanych wyszukiwarek na podanych stronach instytucji.
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Instytucje i Ministerstwa -->
+                    <div class="p-5 rounded-2xl bg-stone-50 dark:bg-slate-800/50 border border-stone-200 dark:border-slate-700">
+                        <h3 class="font-bold text-lg mb-3 flex items-center gap-2">🏛️ Instytucje i Publikacje Edukacyjne</h3>
+                        <ul class="space-y-3 text-sm">
+                            <li>
+                                <a href="https://nck.pl" target="_blank" rel="noopener" class="text-festive-red dark:text-amber-400 font-semibold hover:underline">Narodowe Centrum Kultury (NCK) ↗</a>
+                                <p class="text-stone-600 dark:text-stone-400">Darmowe publikacje, artykuły i wykłady o polskiej kulturze tradycyjnej i obrzędowości.</p>
+                            </li>
+                            <li>
+                                <a href="https://ethnomuseum.pl" target="_blank" rel="noopener" class="text-festive-red dark:text-amber-400 font-semibold hover:underline">Państwowe Muzeum Etnograficzne w Warszawie ↗</a>
+                                <p class="text-stone-600 dark:text-stone-400">Wiedza o kolędowaniu, szopkach, pająkach ludowych i dawnych zwyczajach.</p>
+                            </li>
+                            <li>
+                                <a href="https://culture.pl" target="_blank" rel="noopener" class="text-festive-red dark:text-amber-400 font-semibold hover:underline">Culture.pl (Instytut Adama Mickiewicza) ↗</a>
+                                <p class="text-stone-600 dark:text-stone-400">Kompendium wiedzy o polskich świętach w języku polskim i angielskim.</p>
+                            </li>
+                            <li>
+                                <a href="https://www.gov.pl/web/kultura" target="_blank" rel="noopener" class="text-festive-red dark:text-amber-400 font-semibold hover:underline">Ministerstwo Kultury i Dziedzictwa Narodowego ↗</a>
+                                <p class="text-stone-600 dark:text-stone-400">Informacje o niematerialnym dziedzictwie kulturowym (np. szopkarstwo krakowskie).</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Grupy, Fora i Społeczności -->
+                    <div class="p-5 rounded-2xl bg-stone-50 dark:bg-slate-800/50 border border-stone-200 dark:border-slate-700">
+                        <h3 class="font-bold text-lg mb-3 flex items-center gap-2">💬 Grupy, Fora i Dyskusje</h3>
+                        <ul class="space-y-3 text-sm">
+                            <li>
+                                <a href="https://www.reddit.com/r/Polska/" target="_blank" rel="noopener" class="text-festive-red dark:text-amber-400 font-semibold hover:underline">Reddit: r/Polska ↗</a>
+                                <p class="text-stone-600 dark:text-stone-400">Coroczne wątki dyskusyjne o regionalnych tradycjach wigilijnych i potrawach.</p>
+                            </li>
+                            <li>
+                                <a href="https://www.facebook.com/search/groups/?q=tradycje%20%C5%9Bwi%C4%85teczne%20bo%C5%BCe%20narodzenie" target="_blank" rel="noopener" class="text-festive-red dark:text-amber-400 font-semibold hover:underline">Grupy Facebook: Tradycje świąteczne ↗</a>
+                                <p class="text-stone-600 dark:text-stone-400">Wyszukiwarka otwartych i zamkniętych grup pasjonatów tradycji i kuchni.</p>
+                            </li>
+                            <li>
+                                <a href="https://muzeumetnograficzne.krakow.pl" target="_blank" rel="noopener" class="text-festive-red dark:text-amber-400 font-semibold hover:underline">Muzeum Etnograficzne w Krakowie ↗</a>
+                                <p class="text-stone-600 dark:text-stone-400">Bogate archiwum wiedzy o historii choinki i dawnych dekoracji świątecznych.</p>
+                            </li>
+                            <li>
+                                <a href="https://www.unesco.pl" target="_blank" rel="noopener" class="text-festive-red dark:text-amber-400 font-semibold hover:underline">Polski Komitet ds. UNESCO ↗</a>
+                                <p class="text-stone-600 dark:text-stone-400">Szopkarstwo krakowskie wpisane na Listę Reprezentatywną Niematerialnego Dziedzictwa.</p>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Stopka z informacją o autorze -->
+    <footer class="mt-auto bg-white/90 dark:bg-slate-900/90 border-t border-stone-200 dark:border-slate-800 py-6 relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-stone-600 dark:text-stone-400">
+            <div>
+                © <span id="current-year"></span> <strong>Wigilijna Podróż</strong> — Projekt edukacyjny i kulturoznawczy.
+            </div>
+            <div class="flex items-center space-x-2">
+                <span>Autor:</span>
+                <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" class="font-bold text-festive-red dark:text-amber-400 hover:underline flex items-center gap-1">
+                    Damian Kita ↗
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal komunikatów (zamiast alert()) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-200 dark:border-slate-700">
+            <h3 id="modal-title" class="font-serif text-xl font-bold mb-2 text-festive-red dark:text-amber-400"></h3>
+            <p id="modal-body" class="text-sm text-stone-600 dark:text-stone-300 mb-5"></p>
+            <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-festive-red hover:bg-red-800 text-white font-semibold transition">Zamknij</button>
+        </div>
+    </div>
+
+    <script>
+        // =============================
+        // 1. DANE: GRA, PRZEPISY, TRADYCJE
+        // =============================
+        const gameQuestions = [
+            {
+                title: "Etap 1: Sianko pod obrusem",
+                scenario: "Przygotowujesz stół wigilijny. Zgodnie ze staropolską tradycją, pod białym obrusem kładzie się garść sianka. Co symbolizuje ten zwyczaj?",
+                options: [
+                    { text: "Ubóstwo żłóbka w Betlejem oraz zapewnienie dobrobytu i urodzaju", correct: true },
+                    { text: "Wyłącznie dekorację zapożyczoną w XX wieku z Niemiec", correct: false },
+                    { text: "Ochronę przed duchami przodków podczas kolacji", correct: false }
+                ],
+                fact: "Ciekawostka historyczna: Zwyczaj ten ma również korzenie przedchrześcijańskie (związane z kultem agrarnym i urodzajem), które chrześcijaństwo połączyło z symboliką betlejemskiego żłóbka."
+            },
+            {
+                title: "Etap 2: Pierwsza Gwiazdka",
+                scenario: "Kiedy tradycyjnie w polskich domach zasiada się do wieczerzy wigilijnej?",
+                options: [
+                    { text: "Dokładnie o północy przed Pasterką", correct: false },
+                    { text: "Po pojawieniu się na niebie pierwszej gwiazdki", correct: true },
+                    { text: "Zawsze punktualnie o godzinie 16:00", correct: false }
+                ],
+                fact: "Ciekawostka: Pierwsza gwiazdka symbolizuje Gwiazdę Betlejemską, która według Ewangelii miała wskazywać Mędrcom ze Wschodu drogę do miejsca narodzin Jezusa."
+            },
+            {
+                title: "Etap 3: Liczba potraw na stole",
+                scenario: "Współcześnie najczęściej przygotowuje się 12 potraw wigilijnych. Do czego nawiązuje ta liczba w tradycji chrześcijańskiej?",
+                options: [
+                    { text: "Do liczby 12 Apostołów (oraz 12 miesięcy w roku)", correct: true },
+                    { text: "Do liczby dni podróży Trzech Króli", correct: false },
+                    { text: "Do wieku, w którym Jezus nauczał w świątyni", correct: false }
+                ],
+                fact: "Ciekawostka historyczna: Dawniej w Polsce liczba potraw musiała być nieparzysta (np. 7 w chłopskich chatach, 9 u mieszczan, 11 u szlachty), co miało zapewnić szczęście i dostatek."
+            },
+            {
+                title: "Etap 4: Skąd pochodzi choinka?",
+                scenario: "Choinka jest dziś nieodłącznym symbolem świąt. Z jakiego kraju i tradycji trafiła na ziemie polskie na przełomie XVIII i XIX wieku?",
+                options: [
+                    { text: "Z Niemiec (zwyczaj protestancki z Alzacji)", correct: true },
+                    { text: "Ze starożytnego Rzymu jako symbol Saturnalii", correct: false },
+                    { text: "Z Rosji w czasach średniowiecza", correct: false }
+                ],
+                fact: "Ciekawostka: Zanim w Polsce upowszechniła się choinka, w domach wieszano pod sufitem tzw. 'podłaźniczkę' (czubek drzewa iglastego ozdobiony jabłkami, orzechami i światami z opłatka)."
+            },
+            {
+                title: "Etap 5: Dodatkowe nakrycie",
+                scenario: "Na wigilijnym stole zostawia się jedno puste nakrycie. Jakie jest najstarsze, ludowe znaczenie tego zwyczaju?",
+                options: [
+                    { text: "Miejsce dla zbłąkanego wędrowca oraz pamięć o zmarłych bliskich", correct: true },
+                    { text: "Miejsce wyłącznie dla św. Mikołaja", correct: false },
+                    { text: "Zapasowy talerz na wypadek stłuczenia innego", correct: false }
+                ],
+                fact: "Ciekawostka kulturoznawcza: Dawniej wierzono, że w noc przesilenia zimowego dusze przodków odwiedzają domostwa, a dodatkowe miejsce było wyrazem szacunku i gościnności."
+            },
+            {
+                title: "Etap 6: Skąd się wziął karp na Wigilię?",
+                scenario: "Dziś karp jest kojarzony jako tradycyjna polska potrawa wigilijna. Kiedy tak naprawdę zyskał dominującą pozycję na polskich stołach?",
+                options: [
+                    { text: "W czasach PRL (po 1947 r.) z powodu braków innych ryb", correct: true },
+                    { text: "Już w X wieku za czasów Mieszka I", correct: false },
+                    { text: "Przywieźli go włoscy kucharze królowej Bony", correct: false }
+                ],
+                fact: "Ciekawostka historyczna: Przed II wojną światową na szlacheckich i zamożnych stołach częściej gościły szczupaki, sandacze czy liny. Karpia spopularyzował po wojnie minister Hilary Minc hasłem: 'Karp na każdym wigilijnym stole w Polsce'."
+            }
+        ];
+
+        const recipesData = [
+            { name: "Barszcz czerwony z uszkami", region: "Cała Polska", ingredients: "buraki, zakwas, grzyby leśne, mąka", desc: "Klasyczna zupa na naturalnym zakwasie buraczanym. Grzyby w uszkach symbolizują łączność z naturą i dawne wierzenia." },
+            { name: "Kutia", region: "Kresy Wschodnie / Podlasie", ingredients: "pszenica, mak, miód, orzechy, bakalie", desc: "Słodka potrawa obrzędowa. Mak symbolizuje płodność i sen/zaświaty, miód dostatek, a pszenica odradzające się życie." },
+            { name: "Pierogi z kapustą i grzybami", region: "Cała Polska", ingredients: "kapusta kiszona, suszone grzyby, cebula, mąka", desc: "Jedna z najbardziej lubianych potraw wigilijnych. Pierogi wywodzą się ze staropolskiej i wschodniosłowiańskiej kuchni obrzędowej." },
+            { name: "Karp smażony lub w galarecie", region: "Cała Polska", ingredients: "karp, cebula, przyprawy, żelatyna/bulion", desc: "Symbol chrześcijaństwa (ryba - gr. Ichthys). Łuskę karpia tradycyjnie nosi się w portfelu na szczęście." },
+            { name: "Moczka", region: "Górny Śląsk", ingredients: "piernik, kompot, suszone owoce, orzechy, ciemne piwo", desc: "Tradycyjna śląska potrawa wigilijna na bazie piernika i bakalii, dawniej gotowana na wywarze z łbów karpia lub warzyw." },
+            { name: "Kompot z suszu", region: "Cała Polska", ingredients: "suszone śliwki, jabłka, gruszki, cynamon, goździki", desc: "Wędzone owoce ułatwiają trawienie po obfitej kolacji. Symbolizuje zbiory i urodzaj." }
+        ];
+
+        const traditionsData = [
+            { country: "Polska", flag: "🇵🇱", title: "Dzielenie się opłatkiem i Pasterka", desc: "Unikalna na skalę światową (obecna głównie w Polsce, na Litwie i częściowo w Słowacji) tradycja łamania się cienkim, białym pieczywem z życzeniami zgody i przebaczenia." },
+            { country: "Japonia", flag: "🇯🇵", title: "Świąteczny kubełek KFC", desc: "Od 1974 roku dzięki słynnej kampanii marketingowej 'Kurisumasu ni wa kentakkii!' miliony Japończyków zamawiają na święta kurczaka z KFC oraz jedzą lekki tort truskawkowy." },
+            { country: "Włochy", flag: "🇮🇹", title: "Uczta Siedmiu Ryb i La Befana", desc: "W Wigilię jada się potrawy bezmięsne, często składające się z ryb i owoców morza. Prezenty dzieciom przynosi również wiedźma La Befana w Święto Trzech Króli (6 stycznia)." },
+            { country: "Islandia", flag: "🇮🇸", title: "13 Świątecznych Chłopców i Jolabokaflod", desc: "Zamiast jednego Mikołaja przychodzi 13 psotnych Jólasveinar. W Wigilię popularne jest 'Jolabokaflod' (świąteczna powódź książek) — ludzie obdarowują się książkami i czytają je wieczorem przy czekoladzie." }
+        ];
+
+        // =============================
+        // 2. LOGIKA GRY
+        // =============================
+        let currentStep = 0;
+        let score = 0;
+
+        function renderGameStep() {
+            const stage = document.getElementById('game-stage');
+            document.getElementById('game-score').textContent = score;
+            document.getElementById('game-total').textContent = gameQuestions.length;
+
+            if (currentStep >= gameQuestions.length) {
+                stage.innerHTML = `
+                    <div class="text-center py-8 space-y-5">
+                        <div class="text-6xl">🌟</div>
+                        <h3 class="font-serif text-3xl font-bold text-festive-red dark:text-amber-400">Pierwsza Gwiazdka wzeszła!</h3>
+                        <p class="text-stone-600 dark:text-stone-300 text-lg">Twój wynik to: <strong>${score} / ${gameQuestions.length * 10} pkt</strong>.</p>
+                        <p class="text-sm text-stone-500 dark:text-stone-400 max-w-md mx-auto">Wszystko jest gotowe do wieczerzy wigilijnej! Możesz teraz sprawdzić przepisy lub przeczytać więcej w zakładce Źródła.</p>
+                        <div class="flex flex-wrap justify-center gap-3 pt-4">
+                            <button onclick="resetGame()" class="px-6 py-3 rounded-xl bg-festive-red hover:bg-red-800 text-white font-bold shadow transition">🔄 Zagraj jeszcze raz</button>
+                            <button onclick="switchTab('recipes')" class="px-6 py-3 rounded-xl bg-stone-200 dark:bg-slate-800 hover:bg-stone-300 dark:hover:bg-slate-700 font-semibold transition">🥟 Zobacz Przepisy</button>
+                        </div>
+                    </div>
+                `;
+                playSuccessSound();
+                return;
+            }
+
+            document.getElementById('game-step').textContent = currentStep + 1;
+            const q = gameQuestions[currentStep];
+
+            let optionsHtml = q.options.map((opt, idx) => `
+                <button onclick="checkAnswer(${idx})" class="game-opt-btn w-full text-left p-4 rounded-2xl border-2 border-stone-200 dark:border-slate-700 hover:border-festive-red dark:hover:border-amber-500 bg-stone-50 dark:bg-slate-800/70 transition font-medium text-sm sm:text-base flex items-center justify-between">
+                    <span>${opt.text}</span>
+                    <span class="opt-badge text-lg"></span>
+                </button>
+            `).join('');
+
+            stage.innerHTML = `
+                <div class="space-y-5">
+                    <div class="p-5 rounded-2xl bg-amber-50 dark:bg-slate-800 border border-amber-200/70 dark:border-slate-700">
+                        <h3 class="font-bold text-lg text-festive-red dark:text-amber-400 mb-2">${q.title}</h3>
+                        <p class="text-stone-800 dark:text-stone-200 text-base">${q.scenario}</p>
+                    </div>
+                    <div class="space-y-3" id="options-container">
+                        ${optionsHtml}
+                    </div>
+                    <div id="fact-box" class="hidden p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/50 text-sm text-emerald-900 dark:text-emerald-200"></div>
+                    <div id="next-btn-container" class="hidden text-right">
+                        <button onclick="nextStep()" class="px-6 py-3 rounded-xl bg-festive-green hover:bg-emerald-800 text-white font-bold shadow transition">Następny etap ➔</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkAnswer(selectedIndex) {
+            const q = gameQuestions[currentStep];
+            const buttons = document.querySelectorAll('.game-opt-btn');
+            buttons.forEach(btn => btn.disabled = true);
+
+            const isCorrect = q.options[selectedIndex].correct;
+            if (isCorrect) {
+                score += 10;
+                buttons[selectedIndex].classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-900/30');
+                buttons[selectedIndex].querySelector('.opt-badge').textContent = '✅';
+                playSuccessSound();
+            } else {
+                buttons[selectedIndex].classList.add('border-red-500', 'bg-red-50', 'dark:bg-red-900/30');
+                buttons[selectedIndex].querySelector('.opt-badge').textContent = '❌';
+                // Pokaż poprawną
+                q.options.forEach((opt, i) => {
+                    if (opt.correct) {
+                        buttons[i].classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-900/30');
+                        buttons[i].querySelector('.opt-badge').textContent = '✅';
+                    }
+                });
+                playErrorSound();
+            }
+
+            document.getElementById('game-score').textContent = score;
+            const factBox = document.getElementById('fact-box');
+            factBox.innerHTML = `<strong>${isCorrect ? 'Brawo! ' : 'Warto wiedzieć: '}</strong>${q.fact}`;
+            factBox.classList.remove('hidden');
+            document.getElementById('next-btn-container').classList.remove('hidden');
+        }
+
+        function nextStep() {
+            playClickSound();
+            currentStep++;
+            renderGameStep();
+        }
+
+        function resetGame() {
+            playClickSound();
+            currentStep = 0;
+            score = 0;
+            renderGameStep();
+        }
+
+        // =============================
+        // 3. PRZEPISY I TRADYCJE
+        // =============================
+        function renderRecipes(filter = "") {
+            const grid = document.getElementById('recipes-grid');
+            const term = filter.toLowerCase();
+            const filtered = recipesData.filter(r =>
+                r.name.toLowerCase().includes(term) ||
+                r.region.toLowerCase().includes(term) ||
+                r.ingredients.toLowerCase().includes(term)
+            );
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<p class="col-span-full text-center text-stone-500 py-6">Nie znaleziono lokalnej potrawy dla frazy "${filter}". Użyj przycisku "Szukaj przepisu w sieci".</p>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(r => `
+                <div class="p-5 rounded-2xl bg-stone-50 dark:bg-slate-800/60 border border-stone-200 dark:border-slate-700 flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 mb-2">${r.region}</span>
+                        <h3 class="font-bold text-lg mb-1">${r.name}</h3>
+                        <p class="text-xs text-stone-500 dark:text-stone-400 mb-3"><strong>Składniki:</strong> ${r.ingredients}</p>
+                        <p class="text-sm text-stone-700 dark:text-stone-300 mb-4">${r.desc}</p>
+                    </div>
+                    <a href="https://www.google.com/search?q=przepis+${encodeURIComponent(r.name)}" target="_blank" rel="noopener" class="text-center w-full py-2 rounded-xl bg-white dark:bg-slate-900 border border-stone-300 dark:border-slate-600 hover:border-festive-red dark:hover:border-amber-500 text-sm font-semibold transition">
+                        Szukaj przepisu ↗
+                    </a>
+                </div>
+            `).join('');
+        }
+
+        function filterRecipes() {
+            const val = document.getElementById('recipe-search').value;
+            renderRecipes(val);
+        }
+
+        function searchOnlineRecipe() {
+            const val = document.getElementById('recipe-search').value.trim();
+            const query = val ? `przepis wigilijny ${val}` : "popularne przepisy na wigilię";
+            window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank', 'noopener');
+        }
+
+        function renderTraditions() {
+            const grid = document.getElementById('traditions-grid');
+            grid.innerHTML = traditionsData.map(t => `
+                <div class="p-6 rounded-2xl bg-stone-50 dark:bg-slate-800/60 border border-stone-200 dark:border-slate-700 flex gap-4">
+                    <div class="text-4xl select-none">${t.flag}</div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-festive-red dark:text-amber-400">${t.country}</span>
+                        <h3 class="font-bold text-lg mb-1">${t.title}</h3>
+                        <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">${t.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // =============================
+        // 4. NAWIGACJA, MOTYW I MODAL
+        // =============================
+        function switchTab(tabId) {
+            playClickSound();
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-festive-red', 'text-white', 'shadow-sm');
+                btn.classList.add('text-stone-700', 'dark:text-stone-300');
+            });
+            const activeBtn = document.getElementById('nav-' + tabId);
+            activeBtn.classList.add('bg-festive-red', 'text-white', 'shadow-sm');
+            activeBtn.classList.remove('text-stone-700', 'dark:text-stone-300');
+        }
+
+        function toggleTheme() {
+            playClickSound();
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                icon.textContent = '🌙';
+            } else {
+                html.classList.add('dark');
+                icon.textContent = '☀️';
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+            document.getElementById('custom-modal').classList.remove('flex');
+        }
+
+        // =============================
+        // 5. DŹWIĘK I MUZYKA (Tone.js)
+        // =============================
+        let isMusicPlaying = false;
+        let musicLoop = null;
+        let bellSynth = null;
+
+        async function initAudio() {
+            if (!bellSynth) {
+                bellSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.02, decay: 0.3, sustain: 0.1, release: 1.5 }
+                }).toDestination();
+                bellSynth.volume.value = -10;
+            }
+        }
+
+        function playClickSound() {
+            if (Tone.context.state === 'running' && bellSynth) {
+                bellSynth.triggerAttackRelease("C6", "32n");
+            }
+        }
+
+        function playSuccessSound() {
+            if (Tone.context.state === 'running' && bellSynth) {
+                const now = Tone.now();
+                bellSynth.triggerAttackRelease("E5", "8n", now);
+                bellSynth.triggerAttackRelease("G5", "8n", now + 0.1);
+                bellSynth.triggerAttackRelease("C6", "4n", now + 0.2);
+            }
+        }
+
+        function playErrorSound() {
+            if (Tone.context.state === 'running' && bellSynth) {
+                const now = Tone.now();
+                bellSynth.triggerAttackRelease("D4", "8n", now);
+                bellSynth.triggerAttackRelease("C#4", "4n", now + 0.12);
+            }
+        }
+
+        async function toggleMusic() {
+            await Tone.start();
+            await initAudio();
+
+            const icon = document.getElementById('audio-icon');
+            const text = document.getElementById('audio-text');
+
+            if (!isMusicPlaying) {
+                isMusicPlaying = true;
+                icon.textContent = '🔊';
+                text.textContent = 'Muzyka: Wł.';
+
+                // Prosta, delikatna melodia pozytywkowa w stylu świątecznym
+                const melody = [
+                    "G4", "A4", "G4", "E4",
+                    "G4", "A4", "G4", "E4",
+                    "D5", "D5", "B4", null,
+                    "C5", "C5", "G4", null
+                ];
+                let step = 0;
+
+                musicLoop = new Tone.Loop(time => {
+                    const note = melody[step % melody.length];
+                    if (note) {
+                        bellSynth.triggerAttackRelease(note, "4n", time);
+                    }
+                    step++;
+                }, "2n").start(0);
+
+                Tone.Transport.bpm.value = 110;
+                Tone.Transport.start();
+            } else {
+                isMusicPlaying = false;
+                icon.textContent = '🔇';
+                text.textContent = 'Muzyka: Wył.';
+                Tone.Transport.stop();
+                if (musicLoop) musicLoop.dispose();
+            }
+        }
+
+        // =============================
+        // 6. ANIMACJA ŚNIEGU (Canvas)
+        // =============================
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        let snowflakes = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function initSnow() {
+            resizeCanvas();
+            snowflakes = [];
+            const count = window.innerWidth < 640 ? 40 : 80;
+            for (let i = 0; i < count; i++) {
+                snowflakes.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 2.5 + 1,
+                    speed: Math.random() * 1 + 0.4,
+                    wind: Math.random() * 0.5 - 0.25
+                });
+            }
+        }
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const isDark = document.documentElement.classList.contains('dark');
+            ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.5)' : 'rgba(148, 163, 184, 0.45)';
+            ctx.beginPath();
+            snowflakes.forEach(f => {
+                ctx.moveTo(f.x, f.y);
+                ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+                f.y += f.speed;
+                f.x += f.wind;
+                if (f.y > canvas.height) {
+                    f.y = -5;
+                    f.x = Math.random() * canvas.width;
+                }
+            });
+            ctx.fill();
+            requestAnimationFrame(drawSnow);
+        }
+
+        // Start aplikacji po załadowaniu okna
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function () {
+            document.getElementById('current-year').textContent = new Date().getFullYear();
+            initSnow();
+            drawSnow();
+            renderGameStep();
+            renderRecipes();
+            renderTraditions();
+        };
+    </script>
+</body>
+</html>
